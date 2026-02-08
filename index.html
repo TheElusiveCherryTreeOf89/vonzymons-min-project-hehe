@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>A Little Something For You ❤️</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        html {
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+        
+        body {
+            width: 100%;
+            min-height: 100vh;
+            overflow-x: hidden;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(-45deg, #4a148c, #6a1b9a, #8e24aa, #ab47bc, #ce93d8);
+            background-size: 400% 400%;
+            background-attachment: fixed;
+            animation: gradientShift 15s ease infinite;
+            position: relative;
+        }
+        
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            25% { background-position: 50% 100%; }
+            50% { background-position: 100% 50%; }
+            75% { background-position: 50% 0%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        /* Three.js 3D canvas */
+        #threejs-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+        
+        /* Floating particles */
+        #particles-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+            overflow: hidden;
+        }
+        
+        .particle {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+            animation: float 20s infinite ease-in-out;
+        }
+        
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0) translateX(0);
+                opacity: 0;
+            }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% {
+                transform: translateY(-100vh) translateX(50px);
+                opacity: 0;
+            }
+        }
+        
+        /* LOVE LETTER BUTTON SCREEN */
+        #button-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            transition: opacity 0.8s ease, visibility 0.8s ease;
+        }
+        
+        #button-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        
+        #welcome-text {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 42px;
+            font-weight: 600;
+            color: #fff;
+            text-align: center;
+            margin-bottom: 40px;
+            text-shadow: 0 0 30px rgba(255, 255, 255, 0.8);
+            animation: fadeInPulse 2s ease infinite;
+            padding: 0 20px;
+        }
+        
+        @keyframes fadeInPulse {
+            0%, 100% { opacity: 0.8; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.05); }
+        }
+        
+        #love-letter-button {
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.3s ease, filter 0.3s ease;
+            animation: buttonFloat 3s ease-in-out infinite;
+        }
+        
+        #love-letter-button img {
+            width: 200px;
+            height: auto;
+            filter: drop-shadow(0 10px 40px rgba(255, 105, 180, 0.6));
+            transition: filter 0.3s ease;
+        }
+        
+        #love-letter-button:hover {
+            transform: scale(1.15) rotate(5deg);
+            filter: brightness(1.2);
+        }
+        
+        #love-letter-button:hover img {
+            filter: drop-shadow(0 15px 50px rgba(255, 105, 180, 0.9));
+        }
+        
+        #love-letter-button:active {
+            transform: scale(1.05) rotate(0deg);
+        }
+        
+        @keyframes buttonFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+        }
+        
+        #button-hint {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 20px;
+            font-style: italic;
+            color: rgba(255, 255, 255, 0.9);
+            margin-top: 30px;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+            animation: hintBlink 2s ease infinite;
+        }
+        
+        @keyframes hintBlink {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+        
+        /* Sparkle effect on button */
+        .sparkle {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: white;
+            border-radius: 50%;
+            box-shadow: 0 0 10px white;
+            animation: sparkleAnimation 1.5s ease-out forwards;
+            pointer-events: none;
+        }
+        
+        @keyframes sparkleAnimation {
+            0% {
+                opacity: 1;
+                transform: translate(0, 0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(var(--tx), var(--ty)) scale(0);
+            }
+        }
+        
+        /* Main container */
+        #main-container {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 60px 20px;
+            min-height: 100vh;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+        
+        #main-container.visible {
+            opacity: 1;
+        }
+        
+        /* Poem sections */
+        .poem-section {
+            max-width: 900px;
+            width: 100%;
+            margin-bottom: 50px;
+            padding: 60px 50px;
+            background: rgba(20, 20, 40, 0.8);
+            backdrop-filter: blur(15px);
+            border-radius: 25px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.4);
+        }
+        
+        /* First poem - typewriter animation */
+        #poem-section-1 {
+            transform: scale(0.8);
+            opacity: 0;
+            animation: popIn 0.8s ease forwards;
+        }
+        
+        @keyframes popIn {
+            0% {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        
+        /* Second poem - fade in after scroll */
+        #poem-section-2 {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 1.2s ease, transform 1.2s ease;
+            border: 2px solid rgba(255, 179, 217, 0.3);
+            background: rgba(30, 20, 50, 0.85);
+        }
+        
+        #poem-section-2.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .poem-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 48px;
+            font-weight: 600;
+            text-align: center;
+            color: #fff;
+            margin-bottom: 40px;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+        
+        #poem-section-2 .poem-title {
+            color: #ffb3d9;
+            text-shadow: 0 0 20px rgba(255, 179, 217, 0.6);
+        }
+        
+        .poem-content {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 19px;
+            line-height: 1.9;
+            color: #f0f0f0;
+            text-align: left;
+            font-style: normal;
+            min-height: 100px;
+        }
+        
+        .poem-signature {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 22px;
+            font-style: italic;
+            color: #ffb3d9;
+            text-align: right;
+            margin-top: 30px;
+            text-shadow: 0 0 10px rgba(255, 179, 217, 0.5);
+        }
+        
+        /* Typewriter effect */
+        .poem-text-1, .poem-text-2 {
+            display: inline;
+            white-space: pre-wrap;
+        }
+        
+        .cursor {
+            display: inline-block;
+            width: 3px;
+            background-color: #fff;
+            animation: blink 1s step-end infinite;
+            margin-left: 2px;
+        }
+        
+        .cursor-2 {
+            background-color: #ffb3d9;
+        }
+        
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+        
+        /* Scroll indicator between poems */
+        #scroll-indicator {
+            text-align: center;
+            margin: 30px 0;
+            opacity: 0;
+            animation: fadeInIndicator 1s ease 3s forwards;
+        }
+        
+        @keyframes fadeInIndicator {
+            to { opacity: 1; }
+        }
+        
+        #scroll-indicator span {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 18px;
+            font-style: italic;
+            color: rgba(255, 255, 255, 0.7);
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+            display: block;
+            margin-bottom: 10px;
+        }
+        
+        .scroll-arrow {
+            font-size: 24px;
+            color: rgba(255, 255, 255, 0.8);
+            animation: bounce 2s ease infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(10px); }
+        }
+        
+        /* Canvas container */
+        #canvas-container {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            background: rgba(15, 15, 20, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+            margin-bottom: 60px;
+            opacity: 0;
+            transform: scale(0.8);
+            transition: opacity 1.2s ease, transform 1.2s ease;
+        }
+        
+        #canvas-container.visible {
+            opacity: 1;
+            transform: scale(1);
+        }
+        
+        #canvas-wrapper {
+            position: relative;
+            border-radius: 10px;
+        }
+        
+        canvas {
+            display: block;
+            border-radius: 10px;
+        }
+        
+        /* Instructions */
+        #instructions {
+            position: fixed;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            padding: 14px 28px;
+            border-radius: 30px;
+            font-size: 13px;
+            text-align: center;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 1000;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.4);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: opacity 1s ease;
+        }
+        
+        #instructions.visible {
+            opacity: 0.95;
+        }
+        
+        /* Mobile adjustments */
+        @media (max-width: 768px) {
+            body {
+                -webkit-overflow-scrolling: touch;
+            }
+            
+            #welcome-text {
+                font-size: 32px;
+                margin-bottom: 30px;
+            }
+            
+            #love-letter-button img {
+                width: 150px;
+            }
+            
+            #button-hint {
+                font-size: 16px;
+                margin-top: 20px;
+            }
+            
+            #main-container {
+                padding: 30px 15px;
+            }
+            
+            .poem-section {
+                padding: 40px 25px;
+                margin-bottom: 35px;
+                max-width: 95%;
+            }
+            
+            .poem-title {
+                font-size: 36px;
+                margin-bottom: 25px;
+            }
+            
+            .poem-content {
+                font-size: 16px;
+                line-height: 1.7;
+            }
+            
+            .poem-signature {
+                font-size: 18px;
+                margin-top: 20px;
+            }
+            
+            #scroll-indicator span {
+                font-size: 16px;
+            }
+            
+            #canvas-container {
+                padding: 20px;
+                margin-bottom: 40px;
+                max-width: 95%;
+            }
+            
+            #instructions {
+                font-size: 11px;
+                padding: 10px 20px;
+                bottom: 15px;
+                max-width: 85%;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            #welcome-text {
+                font-size: 28px;
+            }
+            
+            #love-letter-button img {
+                width: 120px;
+            }
+            
+            .poem-section {
+                padding: 30px 20px;
+            }
+            
+            .poem-title {
+                font-size: 32px;
+            }
+            
+            .poem-content {
+                font-size: 15px;
+                line-height: 1.6;
+            }
+            
+            .poem-signature {
+                font-size: 17px;
+            }
+            
+            #canvas-container {
+                padding: 15px;
+            }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+</head>
+<body>
+    <!-- Three.js 3D Background -->
+    <div id="threejs-canvas"></div>
+    
+    <!-- Floating particles background -->
+    <div id="particles-bg"></div>
+    
+    <!-- LOVE LETTER BUTTON SCREEN -->
+    <div id="button-screen">
+        <div id="welcome-text">You have a message... 💜</div>
+        <div id="love-letter-button">
+            <img src="love-letter.png" alt="Open Love Letter">
+        </div>
+        <div id="button-hint">Click to open</div>
+    </div>
+    
+    <!-- Main content (hidden initially) -->
+    <div id="main-container">
+        <!-- FIRST POEM -->
+        <div id="poem-section-1" class="poem-section">
+            <div class="poem-title">A Little Something I Wrote For You</div>
+            <div class="poem-content">
+                <span class="poem-text-1"></span><span class="cursor cursor-1">|</span>
+            </div>
+        </div>
+        
+        <!-- Scroll indicator -->
+        <div id="scroll-indicator">
+            <span>There's more...</span>
+            <div class="scroll-arrow">↓</div>
+        </div>
+        
+        <!-- SECOND POEM -->
+        <div id="poem-section-2" class="poem-section">
+            <div class="poem-title">The Truth</div>
+            <div class="poem-content">
+                <span class="poem-text-2"></span><span class="cursor cursor-2">|</span>
+            </div>
+            <div class="poem-signature">— CherryRed89 (Von Zymon)</div>
+        </div>
+        
+        <!-- Canvas for animated ASCII art -->
+        <div id="canvas-container">
+            <div id="canvas-wrapper"></div>
+        </div>
+    </div>
+    
+    <!-- Instructions -->
+    <div id="instructions">
+        <span class="desktop-only">Move mouse to interact • Scroll to view</span>
+        <span class="mobile-only">Swipe to scroll</span>
+    </div>
+    
+    <script>
+        // FIRST POEM
+        const poemText1 = `I wish I could hand you a kind of love that looks like it was lit for camera, all soft focus and perfect timing. But those glossy inventions feel nauseous to me now, a sweetness designed to be swallowed and forgotten. You wander into those daydreams, I know you do, sketching a life where some flawless scene partner will arrive and make you feel like a role written just for you. I am not that script. I am not that lighting. I am the uncut take, the one with the missed cues and the breathy pauses, and I am painfully aware that sometimes you live a few frames ahead of where I stand.
+
+Still, I will try. Not to promise you a staged climax or a soundtrack that swells on cue, but to offer the small, honest fragments that fall between scenes. If I cannot spin cinema from nothing, then I will collect the unvarnished minutes: a laugh that comes out real, a late message that lights your phone like a small rescue, a quiet joke that breaks your worst day into a less terrible one. If my reach cannot bridge that polished distance, I will stretch what I can and aim to land on your smile.
+
+Maybe one day the gap narrows and the illusion and the fact begin to look alike. Maybe it never does. For now I choose the earthier truths: the stalled, stubborn tenderness of someone who stays despite not being the ideal. I will not give you the hollywood version, but I will give you myself, clumsy and stubborn and earnest, and I will hope that in the smallness of that offering you find something that matters.`;
+
+        // SECOND POEM
+        const poemText2 = `You might wonder why I waited so long to tell you who I am. The truth is I was afraid and cowardly in the same breath. I thought you already knew, and I was afraid of interrupting a life that looks so busy and full of obligations. So I kept the secret small, like a folded note in my pocket, thinking I was sparing you the trouble of answering. It is me, in case you ever needed the bluntness of a name.
+
+I know I am not the person you pictured for yourself. I am not the sort of man you would have scripted for a perfect scene, not the sort you would pick to dance with under a careful light. None of that matters anymore. I am tired of bottling things up. Tonight I want to be clumsy and honest instead of eloquent and silent. I only want you to know what I felt, simple and stubborn and true.
+
+I ask nothing in return, Patricia. No reply, no favor, no reward. All I hope is that on the days when the world seems heavy, you will remember someone out there who admired you for your small, unadorned self. Keep being the thing you are that moves people. Keep walking toward your own light. Take care of yourself, and know this: I wished you well long before I ever had the courage to tell you.
+
+Ciao, Patricia!`;
+
+        let contentRevealed = false;
+        let typewriterStarted = false;
+        let secondTypewriterStarted = false;
+
+        // Button click handler
+        document.getElementById('love-letter-button').addEventListener('click', function(e) {
+            if (contentRevealed) return;
+            
+            contentRevealed = true;
+            
+            // Create sparkle effect
+            createSparkles(e.currentTarget, 15);
+            
+            // Hide button screen
+            setTimeout(() => {
+                document.getElementById('button-screen').classList.add('hidden');
+                document.getElementById('main-container').classList.add('visible');
+                document.getElementById('instructions').classList.add('visible');
+                
+                // Start first typewriter and ASCII animation
+                if (!typewriterStarted) {
+                    typewriterStarted = true;
+                    setTimeout(startTypewriter1, 500);
+                    setTimeout(startASCIIAnimation, 500);
+                }
+            }, 300);
+        });
+        
+        // Create sparkle effect
+        function createSparkles(element, count) {
+            const rect = element.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            
+            for (let i = 0; i < count; i++) {
+                const sparkle = document.createElement('div');
+                sparkle.className = 'sparkle';
+                sparkle.style.left = centerX + 'px';
+                sparkle.style.top = centerY + 'px';
+                
+                const angle = (Math.PI * 2 * i) / count;
+                const distance = 50 + Math.random() * 50;
+                const tx = Math.cos(angle) * distance;
+                const ty = Math.sin(angle) * distance;
+                
+                sparkle.style.setProperty('--tx', tx + 'px');
+                sparkle.style.setProperty('--ty', ty + 'px');
+                
+                document.body.appendChild(sparkle);
+                
+                setTimeout(() => sparkle.remove(), 1500);
+            }
+        }
+
+        // First Typewriter effect
+        function startTypewriter1() {
+            let charIndex = 0;
+            const textElement = document.querySelector('.poem-text-1');
+            const typingSpeed = 35;
+            
+            function typeWriter() {
+                if (charIndex < poemText1.length) {
+                    textElement.textContent += poemText1.charAt(charIndex);
+                    charIndex++;
+                    setTimeout(typeWriter, typingSpeed);
+                } else {
+                    // Hide cursor when done
+                    setTimeout(() => {
+                        const cursor = document.querySelector('.cursor-1');
+                        if (cursor) cursor.style.display = 'none';
+                    }, 1000);
+                }
+            }
+            
+            typeWriter();
+        }
+        
+        // Second Typewriter effect
+        function startTypewriter2() {
+            let charIndex = 0;
+            const textElement = document.querySelector('.poem-text-2');
+            const cursor = document.querySelector('.cursor-2');
+            const typingSpeed = 35;
+            
+            // Show cursor
+            if (cursor) cursor.style.display = 'inline-block';
+            
+            function typeWriter() {
+                if (charIndex < poemText2.length) {
+                    textElement.textContent += poemText2.charAt(charIndex);
+                    charIndex++;
+                    setTimeout(typeWriter, typingSpeed);
+                } else {
+                    // Hide cursor when done
+                    setTimeout(() => {
+                        if (cursor) cursor.style.display = 'none';
+                    }, 1000);
+                }
+            }
+            
+            typeWriter();
+        }
+        
+        // Signal to sketch.js that animation can start
+        function startASCIIAnimation() {
+            window.asciiAnimationReady = true;
+        }
+        
+        // Scroll detection for second poem
+        let secondPoemRevealed = false;
+        window.addEventListener('scroll', () => {
+            const poem2 = document.getElementById('poem-section-2');
+            const canvas = document.getElementById('canvas-container');
+            const rect2 = poem2.getBoundingClientRect();
+            const rectCanvas = canvas.getBoundingClientRect();
+            
+            // Reveal second poem when scrolled into view
+            if (!secondPoemRevealed && rect2.top < window.innerHeight * 0.8) {
+                poem2.classList.add('visible');
+                secondPoemRevealed = true;
+                
+                // Start second typewriter after fade-in
+                if (!secondTypewriterStarted) {
+                    secondTypewriterStarted = true;
+                    setTimeout(startTypewriter2, 800);
+                }
+            }
+            
+            // Reveal canvas when scrolled into view
+            if (rectCanvas.top < window.innerHeight * 0.8) {
+                canvas.classList.add('visible');
+            }
+        });
+        
+        // Create floating particles
+        const particlesContainer = document.getElementById('particles-bg');
+        const particleCount = window.innerWidth < 768 ? 30 : 60;
+        
+        for (let i = 0; i < particleCount; i++) {
+            const particle = document.createElement('div');
+            particle.classList.add('particle');
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.animationDelay = Math.random() * 20 + 's';
+            particle.style.animationDuration = (12 + Math.random() * 10) + 's';
+            particlesContainer.appendChild(particle);
+        }
+        
+        // Device detection
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        if (isMobile) {
+            const desktopOnly = document.querySelector('.desktop-only');
+            if (desktopOnly) desktopOnly.style.display = 'none';
+        } else {
+            const mobileOnly = document.querySelector('.mobile-only');
+            if (mobileOnly) mobileOnly.style.display = 'none';
+        }
+        
+        // Hide instructions after 6 seconds
+        let instructionsTimer;
+        document.getElementById('love-letter-button').addEventListener('click', function() {
+            instructionsTimer = setTimeout(() => {
+                const instructions = document.getElementById('instructions');
+                if (instructions) {
+                    instructions.style.opacity = '0';
+                }
+            }, 6000);
+        });
+    </script>
+    <script src="sketch.js"></script>
+</body>
+</html>
